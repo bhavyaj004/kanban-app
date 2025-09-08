@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Board {
+  id        Int      @id @default(autoincrement())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tasks     Task[]
+  columns   Column[]
+  userId    Int? // Optional for auth
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model Column {
+  id        Int      @id @default(autoincrement())
+  name      String   // e.g., "TODO", "DOING", "DONE"
+  order     Int      @default(0)  // Add this default
+  boardId   Int
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  tasks     Task[]   // Opposite relation
+}
+
+model Task {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?  
+  columnId    Int?     // Now links to Column instead of fixed status
+  order       Int      @default(0)  // Add this default to fix the error
+  boardId     Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  board       Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column      Column?  @relation(fields: [columnId], references: [id], onDelete: SetNull)
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  email    String  @unique
+  password String
+  boards   Board[]
+}
